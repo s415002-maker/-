@@ -1409,4 +1409,3 @@
   startConnection();
   loadDetectionModel();
 })();
-
