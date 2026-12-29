@@ -10,11 +10,11 @@
     <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
     <link rel="preconnect" href="https://storage.googleapis.com" crossorigin />
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/video.js/8.23.4/video-js.min.css" />
-    <link rel="stylesheet" href="./styles.css?v=red-light-2" />
+    <link rel="stylesheet" href="./styles.css?v=vehicle-options-1" />
     <script defer src="https://cdnjs.cloudflare.com/ajax/libs/video.js/8.23.4/video.min.js"></script>
     <script defer src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.22.0/dist/tf.min.js"></script>
     <script defer src="https://cdn.jsdelivr.net/npm/@tensorflow-models/coco-ssd@2.2.3/dist/coco-ssd.min.js"></script>
-    <script defer src="./app.js?v=red-light-2"></script>
+    <script defer src="./app.js?v=vehicle-options-1"></script>
   </head>
   <body>
     <div class="page-shell">
@@ -92,6 +92,24 @@
           <span><i class="legend-swatch motorcycle" aria-hidden="true"></i>移動機車</span>
           <span><i class="legend-swatch bus" aria-hidden="true"></i>移動公車／遊覽車</span>
         </div>
+
+        <section class="vehicle-detection-settings" aria-label="車輛辨識設定">
+          <div class="vehicle-confidence">
+            <div class="vehicle-settings-heading">
+              <label for="vehicleConfidence">最低信心度</label>
+              <output id="vehicleConfidenceValue" for="vehicleConfidence">30%</output>
+            </div>
+            <input id="vehicleConfidence" type="range" min="15" max="90" step="5" value="30" />
+            <p>調高門檻可減少低信心標示；設定會保存在這台裝置的瀏覽器。</p>
+          </div>
+          <fieldset class="vehicle-type-options">
+            <legend>選擇要辨識的車輛</legend>
+            <label><input type="checkbox" name="vehicleType" value="car" checked /> 汽車</label>
+            <label><input type="checkbox" name="vehicleType" value="truck" checked /> 卡車</label>
+            <label><input type="checkbox" name="vehicleType" value="motorcycle" checked /> 機車</label>
+            <label><input type="checkbox" name="vehicleType" value="bus" checked /> 公車／遊覽車</label>
+          </fieldset>
+        </section>
 
         <section class="details" aria-label="影像資訊">
           <div class="detail-item">
@@ -213,23 +231,6 @@
                 <button class="refresh-button" id="clearViolationConfig" type="button" disabled>清除設定</button>
               </div>
             </div>
-          </section>
-          <section class="violation-settings" aria-label="闖紅燈辨識設定">
-            <div class="violation-confidence">
-              <div class="violation-settings-heading">
-                <label for="violationConfidence">辨識信心度</label>
-                <output id="violationConfidenceValue" for="violationConfidence">30%</output>
-              </div>
-              <input id="violationConfidence" type="range" min="15" max="90" step="5" value="30" />
-              <p>信心度越高，標示越嚴格；較低的信心度可能增加誤判。</p>
-            </div>
-            <fieldset class="vehicle-type-options">
-              <legend>納入辨識車種</legend>
-              <label><input type="checkbox" name="violationVehicleType" value="car" checked /> 汽車</label>
-              <label><input type="checkbox" name="violationVehicleType" value="truck" checked /> 卡車</label>
-              <label><input type="checkbox" name="violationVehicleType" value="motorcycle" checked /> 機車</label>
-              <label><input type="checkbox" name="violationVehicleType" value="bus" checked /> 公車／遊覽車</label>
-            </fieldset>
           </section>
           <p class="note" id="violationInstructions">首次使用請標出紅綠燈範圍、停止線兩端，再標示車輛接近停止線至通過後的行車方向。系統只在辨識到紅燈且追蹤到車輛沿設定方向越線時標示「疑似闖紅燈」；請人工核對畫面，辨識結果不能單獨作為違規舉發依據。</p>
           <section class="details" aria-label="道路監看資訊">

@@ -130,12 +130,12 @@ h1 { margin: 14px 0 4px; font-size: clamp(35px, 5vw, 54px); line-height: 1.13; f
 .violation-actions { display: flex; align-items: center; gap: 7px; }
 .violation-actions .refresh-button[aria-pressed="true"] { border-color: rgba(86, 166, 255, .65); background: rgba(86, 166, 255, .1); color: #91caff; }
 .violation-actions .refresh-button:disabled { cursor: not-allowed; opacity: .45; }
-.violation-settings { display: grid; grid-template-columns: minmax(220px, .85fr) minmax(320px, 1.15fr); align-items: center; gap: 24px; margin-top: 13px; padding: 15px 17px; border: 1px solid var(--line); border-radius: 10px; background: rgba(17, 26, 37, .72); }
-.violation-confidence { display: flex; flex-direction: column; gap: 8px; }
-.violation-settings-heading { display: flex; align-items: center; justify-content: space-between; color: #cbd5dd; font-size: 11px; font-weight: 600; }
-.violation-settings-heading output { color: var(--mint); font-family: 'DM Mono', monospace; font-size: 12px; }
-.violation-confidence input[type="range"] { width: 100%; margin: 2px 0; accent-color: var(--mint); cursor: pointer; }
-.violation-confidence p { margin: 0; color: #84909e; font-size: 9px; line-height: 1.6; }
+.vehicle-detection-settings { display: grid; grid-template-columns: minmax(220px, .85fr) minmax(320px, 1.15fr); align-items: center; gap: 24px; margin-top: 15px; padding: 15px 17px; border: 1px solid var(--line); border-radius: 10px; background: rgba(17, 26, 37, .72); }
+.vehicle-confidence { display: flex; flex-direction: column; gap: 8px; }
+.vehicle-settings-heading { display: flex; align-items: center; justify-content: space-between; color: #cbd5dd; font-size: 11px; font-weight: 600; }
+.vehicle-settings-heading output { color: var(--mint); font-family: 'DM Mono', monospace; font-size: 12px; }
+.vehicle-confidence input[type="range"] { width: 100%; margin: 2px 0; accent-color: var(--mint); cursor: pointer; }
+.vehicle-confidence p { margin: 0; color: #84909e; font-size: 9px; line-height: 1.6; }
 .vehicle-type-options { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 15px; min-width: 0; margin: 0; padding: 0; border: 0; }
 .vehicle-type-options legend { width: 100%; margin-bottom: 8px; color: #cbd5dd; font-size: 11px; font-weight: 600; }
 .vehicle-type-options label { display: inline-flex; align-items: center; gap: 6px; color: #aab5bf; font-size: 10px; white-space: nowrap; cursor: pointer; }
@@ -186,7 +186,7 @@ h1 { margin: 14px 0 4px; font-size: clamp(35px, 5vw, 54px); line-height: 1.13; f
   .violation-footer { align-items: flex-start; flex-direction: column; gap: 8px; padding: 10px; }
   .violation-summary { flex-wrap: wrap; gap: 6px; font-size: 9px; }
   .violation-actions { width: 100%; flex-wrap: wrap; }
-  .violation-settings { grid-template-columns: 1fr; gap: 16px; padding: 13px; }
+  .vehicle-detection-settings { grid-template-columns: 1fr; gap: 16px; padding: 13px; }
   .vehicle-type-options { gap: 10px 13px; }
   .details { grid-template-columns: 1fr 1fr; row-gap: 17px; margin-top: 16px; padding: 15px 0; }
   .detail-item { padding: 0 12px; }

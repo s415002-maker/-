@@ -25,9 +25,9 @@
   const violationStatus = document.getElementById('violationStatus');
   const violationCount = document.getElementById('violationCount');
   const violationInstructions = document.getElementById('violationInstructions');
-  const violationConfidenceInput = document.getElementById('violationConfidence');
-  const violationConfidenceValue = document.getElementById('violationConfidenceValue');
-  const violationVehicleInputs = Array.from(document.querySelectorAll('input[name="violationVehicleType"]'));
+  const vehicleConfidenceInput = document.getElementById('vehicleConfidence');
+  const vehicleConfidenceValue = document.getElementById('vehicleConfidenceValue');
+  const vehicleTypeInputs = Array.from(document.querySelectorAll('input[name="vehicleType"]'));
   const signalRegionToggle = document.getElementById('signalRegionToggle');
   const stopLineToggle = document.getElementById('stopLineToggle');
   const driveDirectionToggle = document.getElementById('driveDirectionToggle');
@@ -50,7 +50,8 @@
   const parkingInstructions = document.getElementById('parkingInstructions');
   const parkingStorageKey = 'traffic-camera-549-parking-spots-v1';
   const violationStorageKey = 'traffic-camera-282-red-light-config-v1';
-  const violationOptionsStorageKey = 'traffic-camera-282-red-light-options-v1';
+  const vehicleOptionsStorageKey = 'traffic-camera-282-vehicle-options-v1';
+  const legacyViolationOptionsStorageKey = 'traffic-camera-282-red-light-options-v1';
   const parkingStreamUrl = 'http://127.0.0.1:8787/parking-stream';
   const vehicleTypes = {
     car: { label: '汽車', color: '#56e0b2', fill: 'rgba(86, 224, 178, 0.08)' },
@@ -137,9 +138,13 @@
     }
   }
 
-  function loadViolationOptions() {
+  function loadVehicleOptions() {
     try {
-      const stored = JSON.parse(window.localStorage.getItem(violationOptionsStorageKey) || '{}');
+      const stored = JSON.parse(
+        window.localStorage.getItem(vehicleOptionsStorageKey)
+          || window.localStorage.getItem(legacyViolationOptionsStorageKey)
+          || '{}',
+      );
       const confidence = Number.isFinite(stored.confidence)
         ? Math.min(90, Math.max(15, stored.confidence))
         : 30;
@@ -152,14 +157,14 @@
     }
   }
 
-  function saveViolationOptions() {
+  function saveVehicleOptions() {
     try {
-      window.localStorage.setItem(violationOptionsStorageKey, JSON.stringify({
-        confidence: violationConfidence,
-        vehicleTypes: [...selectedViolationVehicleTypes],
+      window.localStorage.setItem(vehicleOptionsStorageKey, JSON.stringify({
+        confidence: vehicleConfidence,
+        vehicleTypes: [...selectedVehicleTypes],
       }));
     } catch (error) {
-      violationStatus.textContent = '瀏覽器無法儲存辨識設定';
+      vehicleCount.textContent = '瀏覽器無法儲存辨識設定';
     }
   }
 
@@ -186,7 +191,7 @@
   let lastParkingCandidates = [];
   let parkingDetectionReady = false;
   let { stopLine, signalRegion, driveDirection } = loadViolationConfig();
-  let { confidence: violationConfidence, vehicleTypes: selectedViolationVehicleTypes } = loadViolationOptions();
+  let { confidence: vehicleConfidence, vehicleTypes: selectedVehicleTypes } = loadVehicleOptions();
   let violationCalibrationMode = null;
   let pendingViolationPoint = null;
   let currentSignalColor = 'unknown';
@@ -199,22 +204,23 @@
   const signalSampleCanvas = document.createElement('canvas');
   const signalSampleContext = signalSampleCanvas.getContext('2d', { willReadFrequently: true });
 
-  function syncViolationOptionControls() {
-    violationConfidenceInput.value = String(violationConfidence);
-    violationConfidenceValue.value = `${violationConfidence}%`;
-    violationConfidenceValue.textContent = `${violationConfidence}%`;
-    violationVehicleInputs.forEach((input) => {
-      input.checked = selectedViolationVehicleTypes.has(input.value);
+  function syncVehicleOptionControls() {
+    vehicleConfidenceInput.value = String(vehicleConfidence);
+    vehicleConfidenceValue.value = `${vehicleConfidence}%`;
+    vehicleConfidenceValue.textContent = `${vehicleConfidence}%`;
+    vehicleTypeInputs.forEach((input) => {
+      input.checked = selectedVehicleTypes.has(input.value);
     });
   }
 
-  function resetViolationTracks() {
+  function resetVehicleTracks() {
     tracks = [];
     lastViolationDetections = [];
-    drawViolationView();
+    nextTrackId = 1;
+    clearOverlay();
   }
 
-  syncViolationOptionControls();
+  syncVehicleOptionControls();
 
   function clearOverlay() {
     overlayContext.setTransform(1, 0, 0, 1, 0, 0);
@@ -706,8 +712,6 @@
       violationStatus.textContent = pendingViolationPoint ? '再點選車輛通過停止線後的方向點' : '設定中：先點來車側，再點行進方向';
     } else if (!signalRegion || !stopLine || !driveDirection) {
       violationStatus.textContent = '請設定號誌、停止線與行車方向';
-    } else if (selectedViolationVehicleTypes.size === 0) {
-      violationStatus.textContent = '請至少勾選一種辨識車輛';
     } else if (currentSignalColor === 'red') {
       violationStatus.textContent = '紅燈監看中，追蹤車輛越線事件';
     } else if (currentSignalColor === 'green') {
@@ -1167,8 +1171,8 @@
         .map((prediction) => ({ ...prediction, class: classifyLargeVehicles(prediction) }))
         .filter((prediction) => (
           vehicleTypes[prediction.class]
-          && (activeFeature === 'violation'
-            ? selectedViolationVehicleTypes.has(prediction.class) && prediction.score >= violationConfidence / 100
+          && (activeFeature === 'traffic'
+            ? selectedVehicleTypes.has(prediction.class) && prediction.score >= vehicleConfidence / 100
             : prediction.score >= minimumVehicleScores[prediction.class])
         ));
       if (activeFeature === 'violation') updateTrafficSignalColor(readTrafficSignalColor());
@@ -1179,6 +1183,10 @@
         drawViolationView(movingVehicles);
       } else if (detectionEnabled) {
         drawDetections(movingVehicles);
+        if (selectedVehicleTypes.size === 0) {
+          vehicleCount.textContent = '請至少勾選一種辨識車輛';
+          return;
+        }
         const counts = { car: 0, truck: 0, motorcycle: 0, bus: 0 };
         movingVehicles.forEach((vehicle) => { counts[vehicle.class] += 1; });
         const total = counts.car + counts.truck + counts.motorcycle + counts.bus;
@@ -1346,22 +1354,23 @@
   driveDirectionToggle.addEventListener('click', () => setViolationCalibrationMode('direction'));
   clearViolationConfig.addEventListener('click', clearViolationSettings);
   violationView.addEventListener('click', handleViolationViewClick);
-  violationConfidenceInput.addEventListener('input', () => {
-    violationConfidence = Number(violationConfidenceInput.value);
-    violationConfidenceValue.value = `${violationConfidence}%`;
-    violationConfidenceValue.textContent = `${violationConfidence}%`;
-    resetViolationTracks();
-    updateViolationSummary();
+  vehicleConfidenceInput.addEventListener('input', () => {
+    vehicleConfidence = Number(vehicleConfidenceInput.value);
+    vehicleConfidenceValue.value = `${vehicleConfidence}%`;
+    vehicleConfidenceValue.textContent = `${vehicleConfidence}%`;
+    resetVehicleTracks();
   });
-  violationConfidenceInput.addEventListener('change', saveViolationOptions);
-  violationVehicleInputs.forEach((input) => {
+  vehicleConfidenceInput.addEventListener('change', saveVehicleOptions);
+  vehicleTypeInputs.forEach((input) => {
     input.addEventListener('change', () => {
-      selectedViolationVehicleTypes = new Set(
-        violationVehicleInputs.filter((vehicleInput) => vehicleInput.checked).map((vehicleInput) => vehicleInput.value),
+      selectedVehicleTypes = new Set(
+        vehicleTypeInputs.filter((vehicleInput) => vehicleInput.checked).map((vehicleInput) => vehicleInput.value),
       );
-      saveViolationOptions();
-      resetViolationTracks();
-      updateViolationSummary();
+      saveVehicleOptions();
+      resetVehicleTracks();
+      vehicleCount.textContent = selectedVehicleTypes.size
+        ? '辨識車種設定已更新'
+        : '請至少勾選一種辨識車輛';
     });
   });
   parkingSetupToggle.addEventListener('click', () => {
