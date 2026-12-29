@@ -1,4 +1,260 @@
-Warning: truncated output (original token count: 4129)
-Total output lines: 260
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#0b1119" />
+    <meta name="description" content="道路車輛辨識、南投服務區停車空位估算，以及路口疑似闖紅燈監看。" />
+    <title>道路影像與違規監看｜路上・即時</title>
+    <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin />
+    <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
+    <link rel="preconnect" href="https://storage.googleapis.com" crossorigin />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/video.js/8.23.4/video-js.min.css" />
+    <link rel="stylesheet" href="./styles.css?v=red-light-2" />
+    <script defer src="https://cdnjs.cloudflare.com/ajax/libs/video.js/8.23.4/video.min.js"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.22.0/dist/tf.min.js"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/@tensorflow-models/coco-ssd@2.2.3/dist/coco-ssd.min.js"></script>
+    <script defer src="./app.js?v=red-light-2"></script>
+  </head>
+  <body>
+    <div class="page-shell">
+      <header class="topbar">
+        <a class="brand" href="#top" aria-label="台灣道路影像首頁">
+          <span class="brand-mark" aria-hidden="true"><span></span><span></span><span></span></span>
+          <span class="brand-copy"><strong>路上・即時</strong><small>TAIWAN LIVE VIEW</small></span>
+        </a>
+        <a class="source-link top-source" href="https://www.twipcam.com/cam/tao-000242" target="_blank" rel="noreferrer">
+          開啟原始影像頁 <span aria-hidden="true">↗</span>
+        </a>
+      </header>
 
-<!…4128 tokens truncated…
+      <main id="top">
+        <div class="feature-tabs" role="tablist" aria-label="影像功能">
+          <button class="feature-tab is-active" id="trafficTab" type="button" role="tab" aria-selected="true" aria-controls="trafficPanel" tabindex="0">道路車輛辨識</button>
+          <button class="feature-tab" id="parkingTab" type="button" role="tab" aria-selected="false" aria-controls="parkingPanel" tabindex="-1">停車場空位辨識</button>
+          <button class="feature-tab" id="violationTab" type="button" role="tab" aria-selected="false" aria-controls="violationPanel" tabindex="-1">疑似闖紅燈</button>
+        </div>
+
+        <section class="feature-panel" id="trafficPanel" role="tabpanel" aria-labelledby="trafficTab">
+        <section class="intro" aria-labelledby="camera-title">
+          <div>
+            <div class="eyebrow"><span class="eyebrow-line"></span> TRAFFIC CAMERA <span class="camera-id">CCTV282</span></div>
+            <h1 id="camera-title">經國路與和愛路<span class="title-dot">.</span></h1>
+            <p class="subtitle">桃園市桃園區 <span class="dot-separator">/</span> 水汴二街即時道路影像</p>
+          </div>
+          <div class="live-state" id="liveState" data-state="connecting" aria-live="polite">
+            <span class="live-pulse" aria-hidden="true"></span>
+            <span id="stateText">正在連線</span>
+          </div>
+        </section>
+
+        <section class="viewer-card" aria-label="經國路與和愛路即時影像播放器">
+          <div class="video-wrap">
+            <div class="video-badges">
+              <span class="live-badge"><span></span> LIVE</span>
+              <div class="camera-badges-right">
+                <span class="cam-badge">桃園市道路 · 282</span>
+                <button class="detection-toggle" id="detectionToggle" type="button" aria-pressed="true" disabled>高精度模型載入中</button>
+              </div>
+            </div>
+            <video
+              id="trafficVideo"
+              class="video-js vjs-big-play-centered"
+              controls
+              autoplay
+              muted
+              playsinline
+              crossorigin="anonymous"
+              preload="auto"
+              poster="https://c01.twipcam.com/cam/snapshot/tao-000242.jpg"
+              aria-label="桃園市桃園區經國路與和愛路即時影像"
+            ></video>
+            <canvas class="detection-layer" id="vehicleOverlay" aria-hidden="true"></canvas>
+            <div class="video-message" id="videoMessage" role="status">
+              <span class="loader" aria-hidden="true"></span>
+              <strong id="messageTitle">正在連線至即時影像</strong>
+              <span id="messageBody">初次載入可能需要幾秒鐘</span>
+              <a id="fallbackLink" href="https://www.twipcam.com/cam/tao-000242" target="_blank" rel="noreferrer" hidden>前往原始影像頁觀看 <span aria-hidden="true">↗</span></a>
+            </div>
+          </div>
+          <div class="player-footer">
+            <div class="stream-caption"><span class="caption-icon" aria-hidden="true">◉</span><span>即時串流</span><span class="caption-divider"></span><span>台灣時間 <time id="clock">--:--:--</time></span><span class="caption-divider detection-divider"></span><span id="vehicleCount" aria-live="polite">車輛辨識模型載入中</span></div>
+            <button class="refresh-button" id="refreshButton" type="button" aria-label="重新連線影像">
+              <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M16.2 6.1A7 7 0 0 0 4 4.7L2.5 6.2M2.5 6.2V2.9m0 3.3h3.3M3.8 13.9A7 7 0 0 0 16 15.3l1.5-1.5m0 0v3.3m0-3.3h-3.3" /></svg>
+              重新連線
+            </button>
+          </div>
+        </section>
+
+        <div class="vehicle-legend" aria-label="車輛框線顏色">
+          <span><i class="legend-swatch car" aria-hidden="true"></i>移動汽車</span>
+          <span><i class="legend-swatch truck" aria-hidden="true"></i>移動卡車</span>
+          <span><i class="legend-swatch motorcycle" aria-hidden="true"></i>移動機車</span>
+          <span><i class="legend-swatch bus" aria-hidden="true"></i>移動公車／遊覽車</span>
+        </div>
+
+        <section class="details" aria-label="影像資訊">
+          <div class="detail-item">
+            <span class="detail-label">位置</span>
+            <strong>經國路與和愛路、水汴二街</strong>
+          </div>
+          <div class="detail-item">
+            <span class="detail-label">行政區</span>
+            <strong>桃園市桃園區</strong>
+          </div>
+          <div class="detail-item detail-source">
+            <span class="detail-label">影像來源</span>
+            <a href="https://www.twipcam.com/cam/tao-000242" target="_blank" rel="noreferrer">台灣即時影像監視器 twipcam <span aria-hidden="true">↗</span></a>
+          </div>
+        </section>
+
+        <p class="note">僅框選跨影格追蹤確認正在移動的汽車、卡車、機車與公車／遊覽車；靜止車輛不會標示。影像串流取自桃園市道路監視器公開來源，並由 twipcam 提供攝影機資訊。</p>
+        </section>
+
+        <section class="feature-panel" id="parkingPanel" role="tabpanel" aria-labelledby="parkingTab" hidden>
+          <section class="intro" aria-labelledby="parking-title">
+            <div>
+              <div class="eyebrow"><span class="eyebrow-line"></span> PARKING CAMERA <span class="camera-id">CAM 549</span></div>
+              <h1 id="parking-title">南投服務區 · 大車區<span class="title-dot">.</span></h1>
+              <p class="subtitle">國道三號北向 231K+800 <span class="dot-separator">/</span> 停車格即時空位</p>
+            </div>
+            <div class="live-state" id="parkingLiveState" data-state="connecting" aria-live="polite">
+              <span class="live-pulse" aria-hidden="true"></span>
+              <span id="parkingStateText">等待載入影像</span>
+            </div>
+          </section>
+
+          <section class="viewer-card parking-viewer-card" aria-label="南投服務區大車停車區即時影像">
+            <div class="video-wrap parking-video-wrap">
+              <div class="video-badges">
+                <span class="live-badge"><span></span> LIVE</span>
+                <span class="cam-badge">國道三號 · CAM 549</span>
+              </div>
+              <img class="parking-image" id="parkingCamera" alt="南投服務區大車停車區即時影像" crossorigin="anonymous" />
+              <canvas class="detection-layer parking-overlay" id="parkingOverlay" aria-label="停車格空位標示"></canvas>
+              <div class="video-message" id="parkingMessage" role="status">
+                <span class="loader" aria-hidden="true"></span>
+                <strong id="parkingMessageTitle">停車場影像尚未載入</strong>
+                <span id="parkingMessageBody">切換到此標籤後開始連線</span>
+                <a href="https://cctvc.freeway.gov.tw/abs2mjpg/bmjpg?camera=549" target="_blank" rel="noreferrer">開啟原始影像 <span aria-hidden="true">↗</span></a>
+              </div>
+            </div>
+            <div class="player-footer parking-footer">
+              <div class="parking-summary">
+                <span class="parking-status-label" id="parkingStatus" aria-live="polite">尚未設定停車格</span>
+                <span class="caption-divider"></span>
+                <span id="parkingCount">先標記車格即可計算空位</span>
+              </div>
+              <div class="parking-actions">
+                <button class="refresh-button" id="parkingSetupToggle" type="button" aria-pressed="false">設定停車格</button>
+                <button class="refresh-button" id="clearParkingSpots" type="button" disabled>清除車格</button>
+              </div>
+            </div>
+          </section>
+          <div class="vehicle-legend parking-legend" aria-label="停車格狀態顏色">
+            <span><i class="legend-swatch parking-free" aria-hidden="true"></i>空位</span>
+            <span><i class="legend-swatch parking-occupied" aria-hidden="true"></i>已停車</span>
+          </div>
+          <p class="note" id="parkingInstructions">首次使用請選「設定停車格」，在每個車格點兩次標出對角；完成後系統會用停車影像辨識各格是否有車。設定會保存在這台裝置的瀏覽器。</p>
+          <section class="details" aria-label="停車場影像資訊">
+            <div class="detail-item">
+              <span class="detail-label">位置</span>
+              <strong>國道三號北向 231K+800</strong>
+            </div>
+            <div class="detail-item">
+              <span class="detail-label">區域</span>
+              <strong>南投服務區大車區</strong>
+            </div>
+            <div class="detail-item detail-source">
+              <span class="detail-label">影像來源</span>
+              <a href="https://cctvc.freeway.gov.tw/abs2mjpg/bmjpg?camera=549" target="_blank" rel="noreferrer">高速公路局即時影像 <span aria-hidden="true">↗</span></a>
+            </div>
+          </section>
+        </section>
+
+        <section class="feature-panel" id="violationPanel" role="tabpanel" aria-labelledby="violationTab" hidden>
+          <section class="intro" aria-labelledby="violation-title">
+            <div>
+              <div class="eyebrow"><span class="eyebrow-line"></span> RED-LIGHT MONITOR <span class="camera-id">CCTV282</span></div>
+              <h1 id="violation-title">路口闖紅燈監看<span class="title-dot">.</span></h1>
+              <p class="subtitle">經國路與和愛路 <span class="dot-separator">/</span> 車輛越停止線事件</p>
+            </div>
+            <div class="live-state" id="violationLiveState" data-state="connecting" aria-live="polite">
+              <span class="live-pulse" aria-hidden="true"></span>
+              <span id="violationStateText">共用道路即時影像</span>
+            </div>
+          </section>
+
+          <section class="viewer-card violation-viewer-card" aria-label="經國路口疑似闖紅燈監看畫面">
+            <div class="video-wrap violation-video-wrap">
+              <div class="video-badges">
+                <span class="live-badge"><span></span> LIVE</span>
+                <span class="cam-badge">桃園市道路 · CCTV282</span>
+              </div>
+              <canvas class="violation-view" id="violationView" aria-label="道路即時影像與停止線標記"></canvas>
+              <div class="video-message" id="violationMessage" role="status">
+                <span class="loader" aria-hidden="true"></span>
+                <strong id="violationMessageTitle">等待道路即時影像</strong>
+                <span id="violationMessageBody">連線後即可設定停止線與號誌</span>
+              </div>
+            </div>
+            <div class="player-footer violation-footer">
+              <div class="violation-summary">
+                <span class="parking-status-label" id="violationSignalState" aria-live="polite">紅綠燈範圍未設定</span>
+                <span class="caption-divider"></span>
+                <span id="violationStatus">先設定紅綠燈範圍和停止線</span>
+                <span class="caption-divider"></span>
+                <strong id="violationCount">疑似闖紅燈 0 次</strong>
+              </div>
+              <div class="violation-actions">
+                <button class="refresh-button" id="signalRegionToggle" type="button" aria-pressed="false">設定紅綠燈範圍</button>
+                <button class="refresh-button" id="stopLineToggle" type="button" aria-pressed="false">設定停止線</button>
+                <button class="refresh-button" id="driveDirectionToggle" type="button" aria-pressed="false">設定行車方向</button>
+                <button class="refresh-button" id="clearViolationConfig" type="button" disabled>清除設定</button>
+              </div>
+            </div>
+          </section>
+          <section class="violation-settings" aria-label="闖紅燈辨識設定">
+            <div class="violation-confidence">
+              <div class="violation-settings-heading">
+                <label for="violationConfidence">辨識信心度</label>
+                <output id="violationConfidenceValue" for="violationConfidence">30%</output>
+              </div>
+              <input id="violationConfidence" type="range" min="15" max="90" step="5" value="30" />
+              <p>信心度越高，標示越嚴格；較低的信心度可能增加誤判。</p>
+            </div>
+            <fieldset class="vehicle-type-options">
+              <legend>納入辨識車種</legend>
+              <label><input type="checkbox" name="violationVehicleType" value="car" checked /> 汽車</label>
+              <label><input type="checkbox" name="violationVehicleType" value="truck" checked /> 卡車</label>
+              <label><input type="checkbox" name="violationVehicleType" value="motorcycle" checked /> 機車</label>
+              <label><input type="checkbox" name="violationVehicleType" value="bus" checked /> 公車／遊覽車</label>
+            </fieldset>
+          </section>
+          <p class="note" id="violationInstructions">首次使用請標出紅綠燈範圍、停止線兩端，再標示車輛接近停止線至通過後的行車方向。系統只在辨識到紅燈且追蹤到車輛沿設定方向越線時標示「疑似闖紅燈」；請人工核對畫面，辨識結果不能單獨作為違規舉發依據。</p>
+          <section class="details" aria-label="道路監看資訊">
+            <div class="detail-item">
+              <span class="detail-label">位置</span>
+              <strong>經國路與和愛路、水汴二街</strong>
+            </div>
+            <div class="detail-item">
+              <span class="detail-label">監看項目</span>
+              <strong>紅燈越停止線</strong>
+            </div>
+            <div class="detail-item detail-source">
+              <span class="detail-label">影像來源</span>
+              <a href="https://www.twipcam.com/cam/tao-000242" target="_blank" rel="noreferrer">台灣即時影像監視器 twipcam <span aria-hidden="true">↗</span></a>
+            </div>
+          </section>
+        </section>
+      </main>
+
+      <footer class="footer">
+        <span>道路即時影像</span>
+        <span class="footer-separator">·</span>
+        <a href="https://www.twipcam.com/cam/tao-000242" target="_blank" rel="noreferrer">影像與資訊來源：twipcam</a>
+      </footer>
+    </div>
+  </body>
+</html>
+
